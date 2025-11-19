@@ -1,0 +1,222 @@
+╔════════════════════════════════════════════════════════════════════════════╗
+║     CAR DETECTION WITH TIMESTAMP - ARCHITECTURE & DATA FLOW DIAGRAM          ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ SYSTEM ARCHITECTURE                                                          │
+├──────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  ┌─────────────┐                                                            │
+│  │   WEBCAM    │                                                            │
+│  └──────┬──────┘                                                            │
+│         │ VideoCapture(0)                                                   │
+│         ↓                                                                    │
+│  ┌─────────────────────────────────────────────────────────────┐           │
+│  │        MAIN PROCESSING LOOP                                 │           │
+│  ├─────────────────────────────────────────────────────────────┤           │
+│  │  1. Read Frame from Camera                                  │           │
+│  │  2. Convert BGR → Grayscale                                │           │
+│  │  3. Detect Vehicles (Cascade Classifier)                   │           │
+│  │  4. Track Detected Cars (by position)                      │           │
+│  │  5. Announce New Cars (Text-to-Speech)                     │           │
+│  │  6. Draw Boxes & Labels (OpenCV)                           │           │
+│  │  7. Display on Screen                                       │           │
+│  │  8. Check for Exit (Q key)                                 │           │
+│  └─────────────────────────────────────────────────────────────┘           │
+│         │                          │                     │                  │
+│         ↓                          ↓                     ↓                  │
+│  ┌──────────────┐  ┌──────────────────┐  ┌──────────────────────┐         │
+│  │ Display       │  │ Cascade          │  │ Text-to-Speech       │         │
+│  │ Window        │  │ Classifier       │  │ Engine               │         │
+│  │ (OpenCV)      │  │                  │  │                      │         │
+│  └──────────────┘  └──────────────────┘  └──────────────────────┘         │
+│         │                          │                     │                  │
+│         ↓                          ↓                     ↓                  │
+│   Green boxes             Vehicle detection      Audio announcement        │
+│   Car numbers             License plate or         Console output          │
+│   Timestamps              Face cascade             Speaker output          │
+│                                                                             │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ DATA FLOW: DETECTING A CAR                                                   │
+├──────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  Frame captured ──→ Grayscale conversion ──→ Cascade detection             │
+│      ↓                    ↓                        ↓                        │
+│   RGB data          Brightness only         Coordinates:                   │
+│   480×640           (x,y,w,h)              (100,50,40,80)                  │
+│                                                                              │
+│                                                    ↓                        │
+│                                           ┌────────────────────┐           │
+│                                           │ NEW CAR?            │           │
+│                                           └────────────────────┘           │
+│                                                ↙          ↖                │
+│                                             YES           NO               │
+│                                              ↓             ↓               │
+│                                        ┌──────────┐   ┌────────┐          │
+│                                        │ Add to   │   │ Update │          │
+│                                        │ dict     │   │ time   │          │
+│                                        │ Mark as  │   │ mark   │          │
+│                                        │announced │   │ seen   │          │
+│                                        │ Announce │   │        │          │
+│                                        └──────────┘   └────────┘          │
+│                                              ↓             ↓               │
+│                                        ┌──────────────────────┐            │
+│                                        │ Draw on Screen       │            │
+│                                        │ • Green box          │            │
+│                                        │ • Car number         │            │
+│                                        │ • Timestamp          │            │
+│                                        └──────────────────────┘            │
+│                                              ↓                             │
+│                                        ┌──────────────────────┐            │
+│                                        │ Display             │            │
+│                                        └──────────────────────┘            │
+│                                                                             │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ CAR TRACKING DATA STRUCTURE                                                  │
+├──────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  detected_cars = {                                                          │
+│    "100_50_40_80": {                                                        │
+│        'first_detected': "14:32:45",                                        │
+│        'announced': True,                                                   │
+│        'last_seen': 3245.67                                                 │
+│    },                                                                       │
+│    "320_200_45_90": {                                                       │
+│        'first_detected': "14:32:47",                                        │
+│        'announced': True,                                                   │
+│        'last_seen': 3247.12                                                 │
+│    },                                                                       │
+│    "150_150_50_50": {                                                       │
+│        'first_detected': "14:32:51",                                        │
+│        'announced': False,          ← Will announce next                    │
+│        'last_seen': 3251.89                                                 │
+│    }                                                                        │
+│  }                                                                          │
+│                                                                              │
+│  Key = "x_y_w_h" (position-based unique ID)                               │
+│  Value = Car metadata for tracking                                          │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ CASCADE CLASSIFIER SELECTION PRIORITY                                         │
+├──────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  get_cascade_classifier()                                                   │
+│       ↓                                                                      │
+│  ┌─────────────────────────────────────┐                                    │
+│  │ Check local haarcascade_cars.xml?   │                                    │
+│  └─────────────────────────────────────┘                                    │
+│       ├─ YES ──→ Load & Return ✓                                            │
+│       │                                                                      │
+│       ├─ NO ↓                                                                │
+│  ┌─────────────────────────────────────┐                                    │
+│  │ Try to download from GitHub?        │                                    │
+│  └─────────────────────────────────────┘                                    │
+│       ├─ SUCCESS ──→ Save & Load & Return ✓                                 │
+│       │                                                                      │
+│       ├─ FAIL ↓                                                              │
+│  ┌─────────────────────────────────────┐                                    │
+│  │ Use license_plate cascade?          │  ← Best alternative               │
+│  │ (haarcascade_license_plate_rus)     │                                    │
+│  └─────────────────────────────────────┘                                    │
+│       ├─ SUCCESS ──→ Load & Return ✓                                        │
+│       │                                                                      │
+│       ├─ FAIL ↓                                                              │
+│  ┌─────────────────────────────────────┐                                    │
+│  │ Use face cascade (last resort)      │  ← Fallback only                   │
+│  │ (haarcascade_frontalface_default)   │                                    │
+│  └─────────────────────────────────────┘                                    │
+│       ├─ SUCCESS ──→ Load & Return ✓                                        │
+│       │                                                                      │
+│       └─ FAIL ↓                                                              │
+│  ┌─────────────────────────────────────┐                                    │
+│  │ ERROR: No cascade available!        │                                    │
+│  │ Exit with error message             │                                    │
+│  └─────────────────────────────────────┘                                    │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ANNOUNCEMENT FLOW (Text-to-Speech)                                           │
+├──────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  New car detected                                                            │
+│       ↓                                                                      │
+│  Is it announced before? (car_info['announced'] == False)                   │
+│       ├─ YES ──→ Skip (already announced)                                    │
+│       └─ NO ↓                                                                │
+│  Time since last announcement > cooldown? (0.5 seconds)                     │
+│       ├─ NO ──→ Wait for next frame                                         │
+│       └─ YES ↓                                                               │
+│  Create announcement string                                                 │
+│       ├─ "Car detected at 14:32:45"                                         │
+│       ↓                                                                      │
+│  Call speak() function                                                      │
+│       ├─ pyttsx3.say(announcement)                                          │
+│       ├─ pyttsx3.runAndWait()                                               │
+│       ↓                                                                      │
+│  Mark car as announced                                                      │
+│       ├─ car_info['announced'] = True                                       │
+│       ↓                                                                      │
+│  Output to speaker (audio)                                                  │
+│  Output to console (text)                                                   │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ VIDEO DISPLAY COMPONENTS                                                     │
+├──────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  ┌─────────────────────────────────────────────────────────────────┐        │
+│  │ CAR DETECTION WINDOW                                             │        │
+│  ├─────────────────────────────────────────────────────────────────┤        │
+│  │ Total Cars: 2                                    [10, 30]        │        │
+│  │ Time: 14:32:45                                  [10, 70]        │        │
+│  │                                                                  │        │
+│  │     ┌──────────────────┐                                         │        │
+│  │     │ GREEN BOX        │                                         │        │
+│  │     │ Car #1 - 14:32   │ (text above box)                        │        │
+│  │     │                  │                                         │        │
+│  │     │      [Object]    │                                         │        │
+│  │     │                  │                                         │        │
+│  │     └──────────────────┘                                         │        │
+│  │                          ┌──────────────────┐                    │        │
+│  │                          │ GREEN BOX        │                    │        │
+│  │                          │ Car #2 - 14:32   │                    │        │
+│  │                          │                  │                    │        │
+│  │                          │    [Object]      │                    │        │
+│  │                          │                  │                    │        │
+│  │                          └──────────────────┘                    │        │
+│  │                                                                  │        │
+│  └─────────────────────────────────────────────────────────────────┘        │
+│                                                                              │
+│  Position of text:                                                          │
+│  • Top-left corner: Total Cars count                                        │
+│  • Below that: Current time                                                 │
+│  • Above each box: Car number and detected time                             │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════
+KEY METRICS:
+
+  Detection Parameters:
+  • scale_factor = 1.1 (11% image reduction per stage)
+  • min_neighbors = 4 (rectangle quality threshold)
+  • minSize = (30, 30) (minimum detection size in pixels)
+
+  Timing Parameters:
+  • announcement_cooldown = 0.5 seconds (gap between TTS announcements)
+  • speech_rate = 150 (words per minute)
+
+  Process Speed:
+  • Webcam: 30 FPS (frames per second)
+  • Detection: ~50-100ms per frame (depending on image size)
+  • Total: ~25-30 FPS display rate
+
+═══════════════════════════════════════════════════════════════════════════════

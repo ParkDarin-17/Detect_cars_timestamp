@@ -1,0 +1,96 @@
+╔════════════════════════════════════════════════════════════════════════════╗
+║            CAR DETECTION WITH TIMESTAMP - QUICK START GUIDE                 ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+🚗 WHAT THIS DOES:
+  • Detects cars from webcam in real-time
+  • Announces each new car detection with timestamp
+  • Displays visual boxes around detected cars
+  • Outputs text and sound notifications
+
+📋 SETUP:
+  1. Ensure dependencies installed:
+     pip install opencv-python pyttsx3
+  
+  2. Plug in your webcam (or ensure camera 0 is available)
+  
+  3. Run the script:
+     python detect_car_timestamp.py
+
+🎮 CONTROLS:
+  • Q key    → Quit program
+  • ESC      → Emergency stop (sometimes needed)
+
+📊 WHAT YOU'LL SEE:
+  ┌─────────────────────────────────────┐
+  │ [VIDEO WINDOW]                      │
+  │                                     │
+  │  ┌────────┐  Total Cars: 2    ◄───  │
+  │  │ Car #1 │  Time: 14:32:45   ◄───  │
+  │  │ 14:32  │                        │
+  │  └────────┘                         │
+  │                ┌────────┐           │
+  │                │ Car #2 │           │
+  │                │ 14:33  │           │
+  │                └────────┘           │
+  └─────────────────────────────────────┘
+
+🔊 AUDIO OUTPUT:
+  Console: [ANNOUNCEMENT] Car detected at 14:32:45
+  Speaker: "Car detected at 14:32:45"
+
+⚙️ QUICK ADJUSTMENTS:
+
+  Too many false positives?
+  └─→ Line 109: Change 1.1 to 1.3 or 4 to 6
+
+  Missing some cars?
+  └─→ Line 109: Change 1.1 to 0.95 or 4 to 2
+
+  Too slow?
+  └─→ Line 109: Change 4 to 1
+
+  Minimum car size too small?
+  └─→ Line 109: Change minSize=(30, 30) to (50, 50)
+
+🐛 TROUBLESHOOTING:
+
+  ❌ "Can't open file: haarcascade_cars.xml"
+  ✅ Script will auto-fallback to license plate detection
+
+  ❌ No webcam window appears
+  ✅ Check: python -c "import cv2; print(cv2.__version__)"
+
+  ❌ No sound output
+  ✅ Check speaker volume, reinstall pyttsx3:
+     pip uninstall pyttsx3 -y && pip install pyttsx3
+
+  ❌ Camera shows but no detections
+  ✅ Try: Better lighting, move closer to camera, increase camera angle
+
+  ❌ Too many announcements for same car
+  ✅ Increase cooldown: annotation_cooldown = 1.0 (line 85)
+
+💡 PRO TIPS:
+
+  1. Use in good lighting conditions
+  2. Face cars toward the camera for best detection
+  3. Test with test_cascade.py to verify setup
+  4. Check console output for detailed messages
+
+📚 FOR DETAILED INFO:
+  Read GUIDE.md for advanced configuration
+
+🎯 EXPECTED WORKFLOW:
+
+  1. Script starts → loads cascade
+  2. Webcam opens → shows live video
+  3. Car passes → green box appears
+  4. Sound announcement plays
+  5. Console logs car detection
+  6. Car leaves view → box disappears
+  7. Press 'q' to quit
+
+═══════════════════════════════════════════════════════════════════════════════
+Made with ❤️ for car detection projects
+═══════════════════════════════════════════════════════════════════════════════
